@@ -1,0 +1,468 @@
+# UX403 Exercise 20: Extend an Overview Page with a Custom Filter and a Custom Card
+
+## Objective
+
+An **Overview Page** about sales gets two extensions:
+
+- a **custom filter** *Custom Product Category* in the filter bar: a select with *All*, *Category 1* (products HT-1000, HT-1001) and *Category 2* (HT-1002, HT-1003)
+- a **custom card** *Recent Products sold*: a growing list of products with their category, next to the table card *Recent Sales*
+
+Both cards follow the custom filter.
+
+In the course, this exercise creates a new app on the Ex15 service `ZCDS_UX403_OVP_##_CDS`. Here the backend is an **independent copy** of the final Ex15 view under new names. Ex15 stays unchanged.
+
+**State of this repository: starter setup (15.12.2026).** The repository structure, conventions and backend source are prepared. The backend objects and the Fiori Elements app do not exist yet. See [Status](#status).
+
+---
+
+## Relation to the other UX403 repositories
+
+- Exercises 05 to 13: `fiorielements-sadl`. Exercise 14: `ux403-ex14-object-page-chart`.
+- Exercise 15: `ux403-ex15-overview-page` (Overview Page with table and stack card). **The backend here is a copy of its final state.**
+- Exercises 16 to 19: `ux403-ex16-ContentArea`, `ux403-ex17-FilterArea`, `ux403-ex18-TitleArea`, `ux403-ex19-ExtendListReport`.
+- From Exercise 14 on, **each exercise has its own repository**, with its own ABAP package and its own app.
+
+This repository is **independent**: no shared Git history, no submodule, no shared ABAP package. Useful conventions were **copied** (see [Conventions carried over](#conventions-carried-over)).
+
+---
+
+## System landscape
+
+```text
+ Office network                                      Other computers
+ ┌──────────────────────────────────────┐   ┌──────────────────────────────┐
+ │ ADT: CDS view, metadata extension    │   │ VS Code + Claude Code        │
+ │ /IWFND/MAINT_SERVICE                 │   │ fiorielements-FE/            │
+ │ VS Code: Fiori generator, live       │   │ mock data only               │
+ │ preview, deploy ── company sandbox   │   │                              │
+ │ abapGit (in the sandbox) ─┐          │   │                              │
+ └───────────────────────────┼──────────┘   └──────────────┬───────────────┘
+                             ▼                             │ git push/pull
+                ┌──────────────────── GitHub ──────────────▼──┐
+                │  src/ (abapGit)          fiorielements-FE/  │
+                └─────────────────────────────────────────────┘
+```
+
+- **The company sandbox is the source of truth for `src/`.** Objects are created in ADT and serialized by abapGit. Never edit `src/` by hand.
+- **Git is the source of truth for everything else** (`README.md`, `.abapgit.xml`, `fiorielements-FE/`).
+- A computer **in the office network** reaches the sandbox directly: the app is generated, previewed live and deployed there. Other computers run the app with **mock data** only.
+- IDES is not used for this exercise.
+
+---
+
+## Names
+
+`##` from the course is replaced by `00`. The suffix `OVPX` (OVP extension) keeps the objects apart from Ex15 (`OVP`).
+
+| Item | Name | Note |
+|---|---|---|
+| ABAP package | `ZCODE_GIT_UX403_EX20_OVPX` | linked to this repository with abapGit |
+| CDS view | `ZCDS_UX403_OVPX_00` | SQL view `ZCDSUX403OVPX00`, `@OData.publish: true` |
+| Metadata extension | `ZCDS_UX403_OVPX_00_UI` | all `@UI.*` annotations |
+| OData service | `ZCDS_UX403_OVPX_00_CDS` | generated on activation |
+| Entity type (filter entity) | `ZCDS_UX403_OVPX_00Type` | generated |
+| Fiori Elements app | folder `fiorielements-FE/`, app ID `ztrainovpx.salesoverviewext` (**proposal**) | confirm before generation, fixed afterwards |
+| Deployment | BSP `ZUX403_OVPX`, package `$ZCODE_UX403_UI` | local package, never the abapGit package |
+
+---
+
+## Before Scaffolding
+
+### In the company sandbox (office network)
+
+- [ ] **Ex15 works** (the view pattern on `SEPM_I_SalesOrderItem` with value helps is then known to work).
+- [ ] **Names are free.** No `ZCDS_UX403_OVPX_00`, SQL view `ZCDSUX403OVPX00` or package `ZCODE_GIT_UX403_EX20_OVPX` exists yet.
+- [ ] **Gateway system alias** for the service registration (same as for Ex15).
+- [ ] **SAPUI5 version** of the sandbox (1.136 for Ex15; check whether it is unchanged).
+- [ ] **Local package `$ZCODE_UX403_UI`** exists.
+
+### On the working computer
+
+- [ ] Repository cloned, local Claude Code files in place, claude-git-guard installed.
+- [ ] Node.js 22.13 or newer; Fiori MCP and UI5 MCP servers registered for this folder (local scope is per folder).
+
+---
+
+## Pieces Needed
+
+| Layer | Piece | Where |
+|---|---|---|
+| Backend | CDS view on `SEPM_I_SalesOrderItem` (final Ex15 state, new names) | sandbox → `src/` |
+| Backend | Metadata extension (final Ex15 state) | sandbox → `src/` |
+| Backend | OData service `ZCDS_UX403_OVPX_00_CDS`, registered as **local object** | sandbox only (not in Git) |
+| Front end | Fiori Elements V2 Overview Page with table card `card00` | `fiorielements-FE/` |
+| Front end | Custom filter: fragment `CustomFilter.fragment.xml`, controller extension `OverViewPageExt.controller.js`, manifest extension | `fiorielements-FE/webapp/ext/` |
+| Front end | Custom card `card01`: `Component.js`, `CustomCard.controller.js`, `CustomCardContent.fragment.xml`, `CustomCardHeader.fragment.xml` | `fiorielements-FE/webapp/ext/customCard/` |
+
+---
+
+## Training Deviation
+
+| Official exercise | This repository |
+|---|---|
+| New app on the Ex15 service `ZCDS_UX403_OVP_##_CDS` | Own copy of the final Ex15 view and metadata extension (`ZCDS_UX403_OVPX_00`), own package and service |
+| Course system, SAP BTP trial and SAP Business Application Studio | Company sandbox; SAP Fiori tools in VS Code, connected directly (no destination) |
+| Controller code with globals where the guide generates them | Module imports (`sap/ui/model/Filter`, `sap/ui/model/FilterOperator`), UI5 linter clean |
+| Module name `ovpext.student##` | App ID `ztrainovpx.salesoverviewext` (proposal) |
+
+---
+
+# Implementation Steps
+
+## 1. Prepare the sandbox
+
+1. Complete the checklist [Before Scaffolding](#before-scaffolding).
+2. Create the package `ZCODE_GIT_UX403_EX20_OVPX`, of the same type as `ZCODE_GIT_UX403_EX15_OVP`. Use a neutral description.
+3. In abapGit: **New Online** → URL of this repository, branch `main`, package `ZCODE_GIT_UX403_EX20_OVPX`.
+
+## 2. CDS view `ZCDS_UX403_OVPX_00`
+
+Copy of the final Ex15 view (including its currency fix); only names and label differ.
+
+```abap
+@AbapCatalog.sqlViewName: 'ZCDSUX403OVPX00'
+@AbapCatalog.compiler.compareFilter: true
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: 'UX403 Overview Page Extension'
+@Metadata.allowExtensions: true
+@OData.publish: true
+
+define view ZCDS_UX403_OVPX_00
+  as select from SEPM_I_SalesOrderItem
+{
+  key _SalesOrder.SalesOrder,
+  key SalesOrderItem,
+      _Product.Product,
+
+      @ObjectModel.foreignKey.association: '_ProductCategory'
+      _Product.ProductCategory,
+
+      @ObjectModel.foreignKey.association: '_ProductType'
+      _Product.ProductType,
+
+      _SalesOrder._Customer.CompanyName,
+      @Semantics.amount.currencyCode: 'Currency'
+      GrossAmountInTransacCurrency as GrossAmount,
+      @Semantics.currencyCode: true
+      TransactionCurrency          as Currency,
+      _SalesOrder.CreationDateTime,
+      'sap-icon://sales-order'     as SAPIconUrl,
+
+      _Product._ProductType,
+      _Product._ProductCategory
+}
+```
+
+Activate (Ctrl+F3), Data Preview (F8). Activation generates the service `ZCDS_UX403_OVPX_00_CDS`.
+
+## 3. Metadata extension `ZCDS_UX403_OVPX_00_UI`
+
+Copy of the final Ex15 metadata extension. The field group `DETAILED` and the header info are not used by the Ex20 cards but are kept, so the service matches Ex15.
+
+```abap
+@Metadata.layer: #CORE
+@UI.headerInfo: { typeName:       'Sales Order',
+                  typeNamePlural: 'Sales Orders',
+                  imageUrl:       'SAPIconUrl',
+                  title:          { label: 'Sales Order ID',   value: 'SalesOrder' },
+                  description:    { label: 'Sales Order Item', value: 'SalesOrderItem' } }
+annotate view ZCDS_UX403_OVPX_00 with
+{
+  @UI.facet: [ { type:            #FIELDGROUP_REFERENCE,
+                 targetQualifier: 'DETAILED',
+                 isSummary:       true } ]
+  @UI.lineItem: [ { position: 10 } ]
+  SalesOrder;
+
+  @UI.lineItem:   [ { position: 20 } ]
+  @UI.fieldGroup: [ { position: 10, qualifier: 'DETAILED', label: 'Product' } ]
+  Product;
+
+  @UI.selectionField: [ { position: 10 } ]
+  @UI.fieldGroup:     [ { position: 20, qualifier: 'DETAILED', label: 'Product Category' } ]
+  ProductCategory;
+
+  @UI.selectionField: [ { position: 20 } ]
+  @UI.fieldGroup:     [ { position: 30, qualifier: 'DETAILED', label: 'Product Type' } ]
+  ProductType;
+
+  @UI.fieldGroup: [ { position: 40, qualifier: 'DETAILED', label: 'Company Name' } ]
+  CompanyName;
+
+  @UI.lineItem:   [ { position: 30 } ]
+  @UI.fieldGroup: [ { position: 50, qualifier: 'DETAILED', label: 'Gross Amount' } ]
+  GrossAmount;
+}
+```
+
+Activate.
+
+## 4. Register the OData service as a local object
+
+1. `/IWFND/MAINT_SERVICE` → **Add Service** → system alias from the checklist → search `ZCDS_UX403_OVPX_00_CDS`.
+2. In the package assignment, choose **Local Object** (`$TMP`).
+
+## 5. Verify the service
+
+- `$metadata` of `/sap/opu/odata/sap/ZCDS_UX403_OVPX_00_CDS/` contains the entity set `ZCDS_UX403_OVPX_00` and the value-help entity sets for product category and product type; `GrossAmount` has `sap:unit="Currency"`.
+- `ZCDS_UX403_OVPX_00_CDS_VAN` contains `UI.LineItem`, `UI.SelectionFields`, `UI.HeaderInfo`, `UI.FieldGroup#DETAILED`.
+- If the old state is returned, clear the caches (`/IWFND/CACHE_CLEANUP`, `/IWBEP/CACHE_CLEANUP`).
+
+## 6. Push the backend with abapGit
+
+Commit e.g. `Ex20: overview page extension view and metadata extension`, push to `main`. Expected: package, one DDLS, one DDLX, `IWSV`, `IWMO`, `IWVB`, maybe one `SUSH` (check its content). **Not expected:** `SICF`, `IWSG`.
+
+## 7. Generate the Fiori Elements app (office network)
+
+| Generator step | Value |
+|---|---|
+| Template | Overview Page (OData V2) |
+| Service | `ZCDS_UX403_OVPX_00_CDS` |
+| Filter entity | `ZCDS_UX403_OVPX_00Type` (**not** a value-help entity; lesson from Ex15) |
+| Module / namespace | `salesoverviewext` / `ztrainovpx` (confirm first) |
+| Title / description | `UX403 overview page extension` / `UX403 overview page extension.` |
+| SAPUI5 version | as the sandbox |
+| Deployment / FLP config | not added |
+
+Clean-up as in Ex15: folder `fiorielements-FE/`, check `sap.ovp.globalFilterEntitySet`, placeholders for host and client in `ui5*.yaml`, relative URLs in `.appGenInfo.json` and the app `README.md`, delete generated `webapp/test/` helpers if they collide with the virtual FLP, `.nvmrc` (`22`), `run_manifest_validation`, `run_ui5_linter`.
+
+## 8. Card texts in `i18n.properties`
+
+```properties
+#XTIT: Title of the table card
+card00_title=Recent Sales
+#XTIT: Title of the custom card
+card01_title=Recent Products sold
+```
+
+## 9. Table card `card00`
+
+As in Ex15: Fiori MCP server first, fallback Guided Development → *Add a table card to an overview page* (only the step that adds the card).
+
+| Field | Value |
+|---|---|
+| Model | the generated main model (Ex15: `mainModel`, course: `mainService`) |
+| Entity set | `ZCDS_UX403_OVPX_00` |
+| Card ID | `card00` |
+| Entity type | `ZCDS_UX403_OVPX_00Type` |
+| Title | `{{card00_title}}` |
+
+**Test:** *Recent Sales* shows sales order, product and gross amount.
+
+## 10. Custom filter *Custom Product Category*
+
+Guided Development → *Add a custom filter to the filter bar* (MCP server first):
+
+| Step | Field | Value |
+|---|---|---|
+| 1 | Fragment file name prefix | `CustomFilter` |
+| 1 | Custom filter key / name | `CustomProductCategory` / `Custom Product Category` |
+| 1 | Control ID | `CustomProductCategory` |
+| 2 | Model | the generated main model |
+| 2 | Entity type / property | `ZCDS_UX403_OVPX_00Type` / `Product` |
+| 2 | Custom filter property | `Product` |
+| 3 | Manifest | insert the snippet |
+
+**Fragment** `webapp/ext/CustomFilter.fragment.xml`: replace the generated `Input` with a `Select`:
+
+```xml
+<smartfilterbar:customControl>
+    <Select id="CustomProductCategory">
+        <core:Item text="All" key="All"/>
+        <core:Item text="Category 1" key="Category1"/>
+        <core:Item text="Category 2" key="Category2"/>
+    </Select>
+</smartfilterbar:customControl>
+```
+
+**Controller** `webapp/ext/OverViewPageExt.controller.js` (the file name the guide writes may differ, see errata). Keep the generated structure and change three functions:
+
+```js
+sap.ui.define([
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator"
+], function (Filter, FilterOperator) {
+    "use strict";
+
+    return {
+        getCustomFilters: function () {
+            var sKey = this.oView.byId("CustomProductCategory").getSelectedKey();
+            var aFilters = [];
+
+            switch (sKey) {
+                case "Category1":
+                    aFilters.push(new Filter({ path: "Product", operator: FilterOperator.EQ, value1: "HT-1000" }));
+                    aFilters.push(new Filter({ path: "Product", operator: FilterOperator.EQ, value1: "HT-1001" }));
+                    break;
+                case "Category2":
+                    aFilters.push(new Filter({ path: "Product", operator: FilterOperator.EQ, value1: "HT-1002" }));
+                    aFilters.push(new Filter({ path: "Product", operator: FilterOperator.EQ, value1: "HT-1003" }));
+                    break;
+                default:
+                    break;
+            }
+
+            if (aFilters.length > 0) {
+                return new Filter(aFilters, false); // false = OR
+            }
+        },
+
+        getCustomAppStateDataExtension: function (oCustomData) {
+            if (oCustomData) {
+                var oCustomField1 = this.oView.byId("CustomProductCategory");
+                if (oCustomField1) {
+                    oCustomData.Product = oCustomField1.getSelectedKey();
+                }
+            }
+        },
+
+        restoreCustomAppStateDataExtension: function (oCustomData) {
+            if (oCustomData && oCustomData.Product) {
+                var oCustomField1 = this.oView.byId("CustomProductCategory");
+                oCustomField1.setSelectedKey(oCustomData.Product);
+            }
+        }
+    };
+});
+```
+
+- Logic as in the course figures (Task 4.3 and 4.4): `getItem()`/`setItem()` replaced by `getSelectedKey()`/`setSelectedKey()`.
+- The course `switch` also has an empty `case "ALL"`; *All* falls into `default` here.
+- If the generated controller uses other names or a different access to the view (`this.oView`, `this.getView()`), keep the generated one.
+
+**Test:** choose *Category 1*: *Recent Sales* shows only HT-1000 and HT-1001 (course: *5 of 6*).
+
+## 11. Custom card `card01`
+
+Guided Development → *Add a custom card to an overview page*, step 1:
+
+| Field | Value |
+|---|---|
+| Folder name | `customCard` |
+| Card ID | `card01` |
+| Fragment file name prefix | `CustomCardContent` |
+| Controller file name prefix | `CustomCard` |
+
+Steps 2–4: insert the snippets (`CustomCard.controller.js`, fragments, `manifest.json`).
+
+**Content** `webapp/ext/customCard/CustomCardContent.fragment.xml`:
+
+```xml
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <List items="{path: '/ZCDS_UX403_OVPX_00', templateShareable: false}"
+          growing="true"
+          growingThreshold="3">
+        <items>
+            <StandardListItem title="{Product}" description="{ProductCategory}"/>
+        </items>
+    </List>
+</core:FragmentDefinition>
+```
+
+**Header** `webapp/ext/customCard/CustomCardHeader.fragment.xml`:
+
+```xml
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <VBox>
+        <Title text="{i18n>card01_title}" class="sapUiSmallMargin"/>
+    </VBox>
+</core:FragmentDefinition>
+```
+
+The course figure for the header is missing; the code follows the task text. Keep any extra namespaces the guide writes (`ovp`, `template`). Run `run_manifest_validation` and `run_ui5_linter`.
+
+## 12. Test the app
+
+1. *Recent Sales* and *Recent Products sold* are shown; the custom card lists 3 products with *More [3/6]*.
+2. Choose *Category 1* in *Custom Product Category*: both cards show only HT-1000 and HT-1001.
+3. Choose *All*: both cards show all products again.
+
+## 13. Deploy to the company sandbox
+
+| Item | Value |
+|---|---|
+| BSP application | `ZUX403_OVPX` → `/sap/bc/ui5_ui5/sap/zux403_ovpx/` |
+| Package | `$ZCODE_UX403_UI` (local, **not** the abapGit package); no transport |
+| Config | `ui5-deploy.yaml` (tracked, placeholders); real host and client in the untracked `ui5-deploy.personal.yaml` |
+
+1. Create `ui5-deploy.personal.yaml`. The backend URL is the `url:` under `backend:` in `ui5.personal.yaml`, **not** the first `url:` (`https://ui5.sap.com`).
+2. In `fiorielements-FE/`: `npm run deploy-test`, check the summary **including the target host**, then `npm run deploy`.
+3. Test `/sap/bc/ui5_ui5/sap/zux403_ovpx/index.html` in the sandbox.
+
+## Continue on another computer
+
+- **Git** has everything except personal values: clone or `git pull`, then `npm ci` in `fiorielements-FE/` (Node ≥ 22.13, see `.nvmrc`).
+- **Recreate the untracked files:** `ui5.personal.yaml` and `ui5-deploy.personal.yaml`.
+- **Mock preview** works everywhere: `npm run start-mock`. Live preview and deploy need the office network.
+
+---
+
+## Conventions Carried Over
+
+| From Ex15 (`ux403-ex15-overview-page`) | Here |
+|---|---|
+| SAP system is the source of truth for `src/`; never edit it by hand | same |
+| `.abapgit.xml`: starting folder `/src/`, folder logic `PREFIX`, language `E` | copied, name changed |
+| `*.pdf`, OS files, `*.personal.yaml`, `.vscode/` ignored | same `.gitignore` |
+| Front end in `fiorielements-FE/`; placeholders in `ui5*.yaml`, real values in `*.personal.yaml` | same |
+| `@UI.*` in metadata extensions, data annotations in the view | same |
+| Service registration as local object; deployment into `$ZCODE_UX403_UI` | same, BSP `ZUX403_OVPX` |
+| README as status record; commit messages prefixed, e.g. `Ex20: …` | same |
+| No system IDs, clients, user or host names in Git; Claude Code files local only | same |
+
+One exercise per repository, so `main` is enough.
+
+---
+
+## Open Assumptions
+
+- **Custom card and global filters.** The course says the custom filter also filters the custom card. The card's list binds to `/ZCDS_UX403_OVPX_00` directly; check that the OVP applies the global filters to it (the custom card snippet may need the card's `entitySet` in `manifest.json`).
+- **Generated file names.** The course mentions `CustomFilter.controller.js`, `CustomCard.controller.js` and `OverViewPageExt.controller.js` for the filter controller. Use whatever the guide writes and record it here.
+- **Model name.** Ex15 generated `mainModel`; the course uses `mainService`. Use the generated name in all guides.
+- **UI5 version.** The custom card and custom filter guides target OVP V2; check that the snippets fit SAPUI5 1.136.
+
+---
+
+## Course Errata
+
+- Task 3, table 65: entity type `ZCDS_UX403_OVP_01Type`; should be `ZCDS_UX403_OVP_##Type`.
+- Task 4.1 names the guide *Add a custom filter to the filter bar*, step d) *Add a custom filter to an overview page*.
+- Task 4.1 mentions `CustomCard.controller.js` (step 2) and `CustomFilter.controller.js` (step i), Task 4.3 `OverViewPageExt.controller.js`; all mean the filter controller.
+- Task 4.3 figure: `case "ALL"`, but the item key is `All`; the case never matches (harmless, `All` means no filter).
+- Task 5.3 says *Implement the CustomCardContent.fragment.xml* but describes and opens `CustomCardHeader.fragment.xml`; its figure is missing.
+- *Category 1/2* filter by product, not by product category.
+
+---
+
+## Status
+
+**Starter setup (15.12.2026)**
+
+- ✅ repository created; conventions, `.abapgit.xml` and `.gitignore` copied from Ex16
+- ✅ Claude Code files protected by local Git hooks
+- ✅ backend source prepared (steps 2–3) and extension code prepared (steps 10–11)
+- [ ] names and app ID confirmed
+- [ ] checklist *Before Scaffolding* completed
+- [ ] backend objects created and activated (company sandbox)
+- [ ] service registered as local object and verified
+- [ ] backend pushed with abapGit
+- [ ] Fiori Elements app generated, cleaned and validated
+- [ ] table card, custom filter and custom card added and tested live
+- [ ] deployed and tested in the sandbox
+
+---
+
+## Lessons Learned
+
+*To be filled in during the exercise.* Carried over from Ex15:
+
+- **Filter entity in the generator:** pick `ZCDS_UX403_OVPX_00Type`, not a value-help entity; check `sap.ovp.globalFilterEntitySet`.
+- **npm scripts** run only inside `fiorielements-FE/`; the repository root has no `package.json`.
+- **Stale `sap-iapp-state` links** cause *"Could not parse navigation variant from URL"*; open the app without the state parameter.
+- **Deploy target:** the backend is the `url:` under `backend:`; check the target host in the `deploy-test` summary.
+
+---
+
+## Source
+
+Exercise content based on *UX403, Unit 8, Solution 20: Extend an Overview Page with a Custom Filter and a Custom Card*. The course material is not part of this repository.
