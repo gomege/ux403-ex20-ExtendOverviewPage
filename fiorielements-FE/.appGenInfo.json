@@ -1,0 +1,28 @@
+{
+  "generationParameters": {
+    "generationDate": "Thu Dec 17 2026 15:37:49 GMT+0100 (Mitteleuropäische Normalzeit)",
+    "generatorPlatform": "CLI",
+    "serviceType": "OData URL",
+    "metadataFilename": "",
+    "serviceUrl": "/sap/opu/odata/sap/ZCDS_UX403_OVPX_00_CDS/",
+    "appName": "salesoverviewext",
+    "appTitle": "UX403 overview page extension",
+    "appDescription": "UX403 overview page extension.",
+    "appNamespace": "ztrainovpx",
+    "ui5Theme": "sap_horizon",
+    "ui5Version": "1.136.23",
+    "enableEslint": false,
+    "enableTypeScript": false,
+    "showMockDataInfo": true,
+    "generatorVersion": "1.20.4",
+    "template": "Overview Page V2",
+    "generatorName": "SAP Fiori Application Generator",
+    "entityRelatedConfig": [
+      {
+        "type": "Main Entity",
+        "value": "ZCDS_UX403_OVPX_00"
+      }
+    ],
+    "launchText": "To launch the generated application, run the following from the generated application root folder:\n\n```\n    npm start\n```"
+  }
+}

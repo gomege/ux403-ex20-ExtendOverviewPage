@@ -226,10 +226,13 @@ Comes with the same abapGit pull as the view (step 2); check in ADT that it is a
 - `ZCDS_UX403_OVPX_00_CDS_VAN` contains `UI.LineItem`, `UI.SelectionFields`, `UI.HeaderInfo`, `UI.FieldGroup#DETAILED`.
 - If the old state is returned, clear the caches (`/IWFND/CACHE_CLEANUP`, `/IWBEP/CACHE_CLEANUP`).
 - **With `fiori-mcp`** (Ex18, Ex19): `list_sap_systems` and `download_odata_service_metadata`, only with the user's OK. The tool downloads only `$metadata`, not the `_VAN` annotation document: check the UI annotations in the annotation file the generator downloads in step 7 (`webapp/localService/…/ZCDS_UX403_OVPX_00_CDS_VAN.xml`).
+- **Result 17.12.2026:** `$metadata` downloaded with `fiori-mcp` `download_odata_service_metadata` (outside the repository). Entity sets `ZCDS_UX403_OVPX_00`, `SEPM_I_ProductCategory`, `SEPM_I_ProductType`, all read-only. `ZCDS_UX403_OVPX_00Type`: key `SalesOrder` + `SalesOrderItem`; `Product` (*Product ID*, filterable), `ProductCategory` (*Category*, `sap:value-list="standard"`), `ProductType` (value list, text from `to_ProductType`), `CompanyName`, `GrossAmount` with `sap:unit="Currency"`, `Currency` with `sap:semantics="currency-code"`, `CreationDateTime`, `SAPIconUrl`; navigation `to_ProductCategory`, `to_ProductType`. `_VAN` follows in step 7.
 
 ## 6. Push the backend with abapGit
 
 Commit e.g. `Ex20: service registration`, push to `main`. **No system ID, client or host in the abapGit commit message** (Ex19: a message with the system ID had to be reworded and force-pushed). The DDLS/DDLX files should come back unchanged (Ex18/Ex19: no differences). New: `IWSV`, `IWMO`, `IWVB`, maybe one `SUSH` (check its content; Ex18/Ex19: `S_SERVICE` defaults only). **Not expected:** `SICF`, `IWSG`. Check the staging list before the push.
+
+**Result 17.12.2026:** abapGit pull, view reactivated in ADT, service registered in `$TMP`, abapGit push *Service registered in backend* (no system names). DDLS/DDLX came back unchanged. New: `IWSV`, `IWMO`, `IWVB` (alias `SAP`, generic annotation provider `_VAN`) and one `SUSH` with `S_SERVICE` defaults only; no `SICF`/`IWSG`, no system ID, client or user name in any file.
 
 ## 7. Generate the Fiori Elements app (office network)
 
@@ -262,6 +265,8 @@ Then rename the generated folder to `fiorielements-FE/`.
 - placeholders for host and client in `ui5*.yaml`; relative service URL in `.appGenInfo.json` and the app `README.md`; check `.vscode/launch.json` (ignored);
 - create the untracked `ui5.personal.yaml` / `ui5-deploy.personal.yaml` with the real values;
 - `npm install`, `run_manifest_validation`, `run_ui5_linter` (only `no-outdated-manifest-version` expected, accepted).
+
+**Result 17.12.2026:** generated with `fiori-mcp` `generate_fiori_app_odata` (floorplan `FE_OVP`, name `salesoverviewext`, namespace `ztrainovpx`, main entity `ZCDS_UX403_OVPX_00`, UI5 1.136.23, both annotation generators off; the tool has no separate filter-entity parameter), folder renamed to `fiorielements-FE/`. Floorplan correct (`@sap/generator-fiori:ovp`, generator 1.20.4); model `mainModel`. **`sap.ovp.globalFilterEntitySet` was missing** (only `globalFilterModel`): added `ZCDS_UX403_OVPX_00` as in Ex15, checked against `search_docs` (*Configure Global Filter (SmartFilterBar) for OVP*: `globalFilterEntitySet` from SAPUI5 1.54, `globalFilterEntityType` deprecated). As in Ex18/Ex19 the generator wrote `webapp/test/flpSandbox.html` plus three helper files and the real host and client into `ui5*.yaml`, `.appGenInfo.json`, the app `README.md` and `webapp/test/locate-reuse-libs.js`; no `.vscode/`. Aligned: `package.json` scripts, `.gitignore`, `.nvmrc` and `ui5-deploy.yaml` from Ex19 with the new names; generated `ui5*.yaml` kept (OVP libraries `sap.ovp`, `sap.ui.rta`, `sap.ui.layout` in `ui5-local.yaml`) with the `flpSandbox` path and intent removed and placeholders for host and client; `webapp/test/` removed; relative service URL in `.appGenInfo.json` and the app `README.md`; untracked `ui5.personal.yaml` / `ui5-deploy.personal.yaml` with the real values. `ZCDS_UX403_OVPX_00_CDS_VAN.xml` contains `UI.LineItem`, `UI.SelectionFields`, `UI.HeaderInfo`, `UI.FieldGroup#DETAILED` and `UI.Facets`; local `annotation.xml` empty (alias `SAP`). `npm install`; `run_manifest_validation` valid; `run_ui5_linter` only `no-outdated-manifest-version` (accepted). Mock server check: `test/flp.html` served, `$metadata` and generated mock data returned.
 
 **Test:** the overview page opens with the filter bar (*Product Category*, *Product Type*), no cards yet (mock and live).
 
@@ -498,10 +503,11 @@ One exercise per repository, so `main` is enough.
 - ✅ names and app ID confirmed; service registration in `$TMP`, repository public (17.12.2026)
 - ✅ checklist *Before Scaffolding* completed (17.12.2026)
 - ✅ package created and linked with abapGit (17.12.2026)
-- [ ] backend objects created and activated (company sandbox)
-- [ ] service registered as local object and verified
-- [ ] backend pushed with abapGit
-- [ ] Fiori Elements app generated, cleaned and validated
+- ✅ first version of view and metadata extension written into `src/` from the Ex15 files and pushed (17.12.2026)
+- ✅ backend objects pulled with abapGit and reactivated (17.12.2026)
+- ✅ service registered as local object; `$metadata` verified (17.12.2026)
+- ✅ backend pushed with abapGit (17.12.2026)
+- ✅ Fiori Elements app generated, cleaned and validated (17.12.2026; browser preview open)
 - [ ] table card, custom filter and custom card added and tested live
 - [ ] deployed and tested in the sandbox
 
@@ -522,6 +528,7 @@ One exercise per repository, so `main` is enough.
 - **Backend via abapGit pull (Ex18, Ex19):** DDLS/DDLX written into `src/` in abapGit format were pulled without differences. The pull activated the view but **did not generate the `@OData.publish` service**; reactivating the view in ADT generated it. Service registration (`$TMP`) and abapGit push then worked as usual (`IWSV`, `IWMO`, `IWVB`, one `SUSH` with `S_SERVICE` defaults only; no `SICF`/`IWSG`). Steps 2–6.
 - **abapGit commit messages (Ex19):** a push was committed with the system ID in its message; it was reworded and `main` force-pushed. Write abapGit commit messages without system names, e.g. `Ex20: …` (step 6).
 - **Generator via `fiori-mcp` (Ex18, Ex19):** `generate_fiori_app_odata` writes a real FLP sandbox under `webapp/test/` and the real host and client into tracked files (`ui5*.yaml`, `.appGenInfo.json`, app `README.md`). Align with the predecessor app right after generation and remove `webapp/test/` (step 7).
+- **OVP without global filter entity set (Ex20):** `generate_fiori_app_odata` with `FE_OVP` wrote `globalFilterModel` but no `globalFilterEntitySet`; without it the SmartFilterBar has no entity. Add it after generation (step 7).
 - **Wrong floorplan from the generator (Ex17):** generator 1.20.4 once produced a List Report instead of the requested ALP. Check `sourceTemplate.id` right after generation; here it must end in `:ovp` (step 7).
 - **Metadata download (Ex18):** `download_odata_service_metadata` fetches only `$metadata`, not the `_VAN` annotation document; the generator downloads both, so the UI annotations are checked in `webapp/localService/` after step 7 (step 5).
 - **MCP functions (Ex17–Ex19):** `list_functionality` offered nothing for annotations, but manifest settings (page and table settings). Its `create-controller-extension` and `add-building-block` need OData V4 (Ex19: *sap.fe.templates is missing* on a V2 app). Use MCP where it exists; otherwise hand edits checked against `search_docs`, then `run_manifest_validation` and `run_ui5_linter` (steps 9–11).
