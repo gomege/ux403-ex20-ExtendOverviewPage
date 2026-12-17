@@ -11,7 +11,7 @@ Both cards follow the custom filter.
 
 In the course, this exercise creates a new app on the Ex15 service `ZCDS_UX403_OVP_##_CDS`. Here the backend is an **independent copy** of the final Ex15 view under new names. Ex15 stays unchanged.
 
-**State of this repository: starter setup (15.12.2026), route and lessons from Ex17–Ex19 carried over (17.12.2026).** The repository structure, conventions and backend source are prepared. The backend objects and the Fiori Elements app do not exist yet. See [Status](#status).
+**State of this repository: exercise finished (17.12.2026).** Backend, app, table card, custom filter and custom card are deployed as BSP `ZUX403_OVPX` and tested in the sandbox. See [Status](#status).
 
 ---
 
@@ -641,6 +641,8 @@ Live preview (`npm.cmd run start-personal`) is the reference; `start-mock` for a
 
 4. Test `/sap/bc/ui5_ui5/sap/zux403_ovpx/index.html` in the sandbox.
 
+**Result 17.12.2026:** `ui5-deploy.personal.yaml` checked first (target = backend of `ui5.personal.yaml`, same client, not `ui5.sap.com`; BSP `ZUX403_OVPX`, package `$ZCODE_UX403_UI`, no transport). `npm run build` (only the harmless note that there is no `i18n_en.properties`; the default file is the fallback), dry run with `--testMode true --yes` without problems, then `npx fiori deploy --config ui5-deploy.personal.yaml --yes`: BSP newly created, application index updated (`apps/ztrainovpx.salesoverviewext`), *Deployment Successful*. As in Ex19 the build also uploads `localService/` (mock metadata; harmless).
+
 ## Continue on another computer
 
 - **Git** has everything except personal values: clone or `git pull`, then `npm ci` in `fiorielements-FE/` (Node ≥ 22.13, see `.nvmrc`).
@@ -688,7 +690,7 @@ One exercise per repository, so `main` is enough.
 
 ## Status
 
-**Starter setup (15.12.2026)**
+**Exercise finished (17.12.2026)**
 
 - ✅ repository created; conventions, `.abapgit.xml` and `.gitignore` copied from Ex16
 - ✅ Claude Code files protected by local Git hooks
@@ -701,9 +703,9 @@ One exercise per repository, so `main` is enough.
 - ✅ backend objects pulled with abapGit and reactivated (17.12.2026)
 - ✅ service registered as local object; `$metadata` verified (17.12.2026)
 - ✅ backend pushed with abapGit (17.12.2026)
-- ✅ Fiori Elements app generated, cleaned and validated (17.12.2026; browser preview open)
+- ✅ Fiori Elements app generated, cleaned and validated (17.12.2026)
 - ✅ table card, custom filter and custom card added and tested live (17.12.2026)
-- [ ] deployed and tested in the sandbox
+- ✅ deployed and tested in the sandbox (17.12.2026)
 
 ---
 
@@ -722,6 +724,9 @@ One exercise per repository, so `main` is enough.
 - **Backend via abapGit pull (Ex18, Ex19):** DDLS/DDLX written into `src/` in abapGit format were pulled without differences. The pull activated the view but **did not generate the `@OData.publish` service**; reactivating the view in ADT generated it. Service registration (`$TMP`) and abapGit push then worked as usual (`IWSV`, `IWMO`, `IWVB`, one `SUSH` with `S_SERVICE` defaults only; no `SICF`/`IWSG`). Steps 2–6.
 - **abapGit commit messages (Ex19):** a push was committed with the system ID in its message; it was reworded and `main` force-pushed. Write abapGit commit messages without system names, e.g. `Ex20: …` (step 6).
 - **Generator via `fiori-mcp` (Ex18, Ex19):** `generate_fiori_app_odata` writes a real FLP sandbox under `webapp/test/` and the real host and client into tracked files (`ui5*.yaml`, `.appGenInfo.json`, app `README.md`). Align with the predecessor app right after generation and remove `webapp/test/` (step 7).
+- **OVP custom filter in live mode (Ex20):** the SmartFilterBar fires `filterChange` and the live search only for its own fields; a custom `Select` needs a `change` handler that calls `fireFilterChange()` and `search()` on the filter bar, otherwise the cards ignore it (step 10).
+- **OVP custom card and filters (Ex20):** the overview page adds global and custom filters only to card reads with `custom: {_requestFrom: 'ovp_internal'}`; `setRelevantFilters` receives only the SmartFilterBar filters. In card fragments the app texts are model `@i18n`, not `i18n` (step 11).
+- **Reading the UI5 sources (Ex20):** where documentation and course disagree with the behaviour, the `-dbg.js` sources of the exact version on the public UI5 CDN settled it (steps 10–11).
 - **OVP without global filter entity set (Ex20):** `generate_fiori_app_odata` with `FE_OVP` wrote `globalFilterModel` but no `globalFilterEntitySet`; without it the SmartFilterBar has no entity. Add it after generation (step 7).
 - **Wrong floorplan from the generator (Ex17):** generator 1.20.4 once produced a List Report instead of the requested ALP. Check `sourceTemplate.id` right after generation; here it must end in `:ovp` (step 7).
 - **Metadata download (Ex18):** `download_odata_service_metadata` fetches only `$metadata`, not the `_VAN` annotation document; the generator downloads both, so the UI annotations are checked in `webapp/localService/` after step 7 (step 5).
