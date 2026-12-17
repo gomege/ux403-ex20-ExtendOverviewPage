@@ -120,7 +120,18 @@
     "containerLayout": "resizable",
     "enableLiveFilter": true,
     "considerAnalyticalParameters": false,
-    "cards": {}
+    "cards": {
+      "card00": {
+        "model": "mainModel",
+        "template": "sap.ovp.cards.table",
+        "settings": {
+          "title": "{{card00_title}}",
+          "entitySet": "ZCDS_UX403_OVPX_00",
+          "annotationPath": "com.sap.vocabularies.UI.v1.LineItem",
+          "addODataSelect": false
+        }
+      }
+    }
   },
   "sap.fiori": {
     "registrationIds": [],

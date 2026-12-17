@@ -279,6 +279,8 @@ card00_title=Recent Sales
 card01_title=Recent Products sold
 ```
 
+**Result 17.12.2026:** both texts added to `webapp/i18n/i18n.properties` under *Texts for the cards*.
+
 ## 9. Table card `card00`
 
 First `fiori-mcp` `list_functionality` (check what it offers for an OVP: cards, filter). If nothing fits, add the card in `manifest.json` by hand as in Ex15 (`sap.ovp` → `cards` → `card00`, template `sap.ovp.cards.table`, `annotationPath` `com.sap.vocabularies.UI.v1.LineItem`), checked against `search_docs`; then `run_manifest_validation` and `run_ui5_linter`. Course route (reference): Guided Development → *Add a table card to an overview page* (only the step that adds the card).
@@ -290,6 +292,8 @@ First `fiori-mcp` `list_functionality` (check what it offers for an OVP: cards, 
 | Card ID | `card00` |
 | Entity type | `ZCDS_UX403_OVPX_00Type` |
 | Title | `{{card00_title}}` |
+
+**Result 17.12.2026:** `list_functionality` offers for an OVP only the global `sap.ovp` settings (`globalFilterModel`, `globalFilterEntitySet`, `containerLayout`, `enableLiveFilter`, `dataLoadSettings`, …) plus the V4-only `create-controller-extension` / `add-building-block`; **no function to add cards**. Hand edit as in Ex15, checked against `search_docs` (*Table Cards — OVP Table Card Configuration*): `sap.ovp` → `cards` → `card00` with `model` `mainModel`, `template` `sap.ovp.cards.table`, `title` `{{card00_title}}`, `entitySet` `ZCDS_UX403_OVPX_00`, `annotationPath` `com.sap.vocabularies.UI.v1.LineItem` (backend `UI.LineItem` without qualifier), `addODataSelect` `false`. `run_manifest_validation` valid, `run_ui5_linter` only the accepted finding.
 
 **Test:** *Recent Sales* shows sales order, product and gross amount.
 
