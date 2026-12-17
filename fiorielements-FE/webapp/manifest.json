@@ -62,6 +62,24 @@
   },
   "sap.ui5": {
     "flexEnabled": true,
+    "extends": {
+      "extensions": {
+        "sap.ui.controllerExtensions": {
+          "sap.ovp.app.Main": {
+            "controllerName": "ztrainovpx.salesoverviewext.ext.OverViewPageExt"
+          }
+        },
+        "sap.ui.viewExtensions": {
+          "sap.ovp.app.Main": {
+            "SmartFilterBarControlConfigurationExtension|ZCDS_UX403_OVPX_00": {
+              "className": "sap.ui.core.Fragment",
+              "fragmentName": "ztrainovpx.salesoverviewext.ext.CustomFilter",
+              "type": "XML"
+            }
+          }
+        }
+      }
+    },
     "dependencies": {
       "minUI5Version": "1.136.23",
       "libs": {

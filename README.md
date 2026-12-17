@@ -313,19 +313,56 @@ Course route (reference): Guided Development → *Add a custom filter to the fil
 | 2 | Custom filter property | `Product` |
 | 3 | Manifest | insert the snippet |
 
-**Fragment** `webapp/ext/CustomFilter.fragment.xml`: replace the generated `Input` with a `Select`:
+**Manifest** (`sap.ui5` → `extends` → `extensions`):
 
-```xml
-<smartfilterbar:customControl>
-    <Select id="CustomProductCategory">
-        <core:Item text="All" key="All"/>
-        <core:Item text="Category 1" key="Category1"/>
-        <core:Item text="Category 2" key="Category2"/>
-    </Select>
-</smartfilterbar:customControl>
+```json
+"sap.ui.controllerExtensions": {
+  "sap.ovp.app.Main": {
+    "controllerName": "ztrainovpx.salesoverviewext.ext.OverViewPageExt"
+  }
+},
+"sap.ui.viewExtensions": {
+  "sap.ovp.app.Main": {
+    "SmartFilterBarControlConfigurationExtension|ZCDS_UX403_OVPX_00": {
+      "className": "sap.ui.core.Fragment",
+      "fragmentName": "ztrainovpx.salesoverviewext.ext.CustomFilter",
+      "type": "XML"
+    }
+  }
+}
 ```
 
-**Controller** `webapp/ext/OverViewPageExt.controller.js` (the file name the guide writes may differ, see errata). Keep the generated structure and change three functions:
+The key after `|` is the `globalFilterEntitySet` (step 7).
+
+**Fragment** `webapp/ext/CustomFilter.fragment.xml` (texts in `i18n.properties`: `customProductCategory`, `customProductCategoryAll`, `customProductCategory1`, `customProductCategory2`):
+
+```xml
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:smartfilterbar="sap.ui.comp.smartfilterbar">
+    <!-- Custom filter "Custom Product Category" (course Task 4.1/4.2).
+         The value is turned into a filter on Product in getCustomFilters of OverViewPageExt. -->
+    <smartfilterbar:ControlConfiguration
+        key="CustomProductCategory"
+        label="{i18n>customProductCategory}"
+        groupId="_BASIC"
+        visibleInAdvancedArea="true">
+        <smartfilterbar:customControl>
+            <Select
+                id="CustomProductCategory"
+                selectedKey="All"
+                change=".onCustomProductCategoryChange">
+                <core:Item key="All" text="{i18n>customProductCategoryAll}"/>
+                <core:Item key="Category1" text="{i18n>customProductCategory1}"/>
+                <core:Item key="Category2" text="{i18n>customProductCategory2}"/>
+            </Select>
+        </smartfilterbar:customControl>
+    </smartfilterbar:ControlConfiguration>
+</core:FragmentDefinition>
+```
+
+**Controller** `webapp/ext/OverViewPageExt.controller.js`:
 
 ```js
 sap.ui.define([
@@ -334,12 +371,29 @@ sap.ui.define([
 ], function (Filter, FilterOperator) {
     "use strict";
 
+    var CUSTOM_FILTER_ID = "CustomProductCategory";
+
+    /**
+     * Controller extension of the overview page (sap.ovp.app.Main) for the
+     * custom filter "Custom Product Category" (course Task 4.3 and 4.4).
+     */
     return {
+        /**
+         * Called by the overview page when the global filter is applied.
+         * Category 1 filters the products HT-1000 and HT-1001, Category 2 the
+         * products HT-1002 and HT-1003 (OR); "All" returns no filter.
+         *
+         * @returns {sap.ui.model.Filter|undefined} filter for the cards
+         */
         getCustomFilters: function () {
-            var sKey = this.oView.byId("CustomProductCategory").getSelectedKey();
+            var oSelect = this.getView().byId(CUSTOM_FILTER_ID);
             var aFilters = [];
 
-            switch (sKey) {
+            if (!oSelect) {
+                return undefined;
+            }
+
+            switch (oSelect.getSelectedKey()) {
                 case "Category1":
                     aFilters.push(new Filter({ path: "Product", operator: FilterOperator.EQ, value1: "HT-1000" }));
                     aFilters.push(new Filter({ path: "Product", operator: FilterOperator.EQ, value1: "HT-1001" }));
@@ -349,36 +403,73 @@ sap.ui.define([
                     aFilters.push(new Filter({ path: "Product", operator: FilterOperator.EQ, value1: "HT-1003" }));
                     break;
                 default:
+                    // "All": no restriction
                     break;
             }
 
             if (aFilters.length > 0) {
                 return new Filter(aFilters, false); // false = OR
             }
+            return undefined;
         },
 
+        /**
+         * Stores the selected key in the app state (e.g. for back navigation).
+         *
+         * @param {object} oCustomData app state data of the extension
+         */
         getCustomAppStateDataExtension: function (oCustomData) {
             if (oCustomData) {
-                var oCustomField1 = this.oView.byId("CustomProductCategory");
-                if (oCustomField1) {
-                    oCustomData.Product = oCustomField1.getSelectedKey();
+                var oSelect = this.getView().byId(CUSTOM_FILTER_ID);
+                if (oSelect) {
+                    oCustomData.Product = oSelect.getSelectedKey();
                 }
             }
         },
 
+        /**
+         * Restores the selected key from the app state.
+         *
+         * @param {object} oCustomData app state data of the extension
+         */
         restoreCustomAppStateDataExtension: function (oCustomData) {
-            if (oCustomData && oCustomData.Product) {
-                var oCustomField1 = this.oView.byId("CustomProductCategory");
-                oCustomField1.setSelectedKey(oCustomData.Product);
+            if (oCustomData) {
+                var oSelect = this.getView().byId(CUSTOM_FILTER_ID);
+                if (oSelect) {
+                    oSelect.setSelectedKey(oCustomData.Product || "All");
+                }
+            }
+        },
+
+        /**
+         * Change handler of the Select (not part of the course code).
+         * The SmartFilterBar fires filterChange and the live search only for the
+         * fields it creates itself, not for custom controls. Without this handler
+         * the cards would not follow a change of the custom filter, because the
+         * overview page uses live mode (no Go button).
+         *
+         * @param {sap.ui.base.Event} oEvent change event of the Select
+         */
+        onCustomProductCategoryChange: function (oEvent) {
+            var oControl = oEvent.getSource();
+
+            while (oControl && !oControl.isA("sap.ui.comp.smartfilterbar.SmartFilterBar")) {
+                oControl = oControl.getParent();
+            }
+            if (oControl) {
+                oControl.fireFilterChange();
+                oControl.search();
             }
         }
     };
 });
 ```
 
-- Logic as in the course figures (Task 4.3 and 4.4): `getItem()`/`setItem()` replaced by `getSelectedKey()`/`setSelectedKey()`.
+- Logic as in the course figures (Task 4.3 and 4.4): `getItem()`/`setItem()` replaced by `getSelectedKey()`/`setSelectedKey()`; `this.getView()` (public API) instead of `this.oView`.
 - The course `switch` also has an empty `case "ALL"`; *All* falls into `default` here.
-- If the generated controller uses other names or a different access to the view (`this.oView`, `this.getView()`), keep the generated one.
+- **Not in the course:** `onCustomProductCategoryChange`. The SmartFilterBar fires `filterChange` and the live search only for the fields it creates itself (`_handleChange` in `SmartFilterBar`), not for custom controls; the OVP refreshes the cards on `search` only after a `filterChange` (`onGlobalFilterSearch` checks `filterChanged`). With `enableLiveFilter: true` there is no *Go* button, so without the handler the cards would ignore the custom filter until another filter changed. The handler walks up to the SmartFilterBar and calls `fireFilterChange()` and `search()`.
+
+**Result 17.12.2026:** `list_functionality` offers nothing for OVP filters (see step 9). Hand edits, checked against `search_docs` (*Adding Custom Filters to Overview Page (OVP)*) and the SAPUI5 1.136.23 sources of `SmartFilterBar`, `FilterBar` and `sap/ovp/app/Main.controller`; `get_guidelines` read; `get_api_reference` for `SmartFilterBar#search`, `FilterBar#fireFilterChange`, `Select#change`, `Filter`. Manifest entries, fragment and controller in the same step. `run_manifest_validation` valid, `run_ui5_linter` only the accepted finding; mock server serves both files (`200`). **Tested live by the user (17.12.2026):** *Recent Sales* follows the custom filter.
 
 **Test:** choose *Category 1*: *Recent Sales* shows only HT-1000 and HT-1001 (course: *5 of 6*).
 

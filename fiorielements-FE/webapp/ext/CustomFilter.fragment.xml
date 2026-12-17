@@ -1,0 +1,23 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:smartfilterbar="sap.ui.comp.smartfilterbar">
+    <!-- Custom filter "Custom Product Category" (course Task 4.1/4.2).
+         The value is turned into a filter on Product in getCustomFilters of OverViewPageExt. -->
+    <smartfilterbar:ControlConfiguration
+        key="CustomProductCategory"
+        label="{i18n>customProductCategory}"
+        groupId="_BASIC"
+        visibleInAdvancedArea="true">
+        <smartfilterbar:customControl>
+            <Select
+                id="CustomProductCategory"
+                selectedKey="All"
+                change=".onCustomProductCategoryChange">
+                <core:Item key="All" text="{i18n>customProductCategoryAll}"/>
+                <core:Item key="Category1" text="{i18n>customProductCategory1}"/>
+                <core:Item key="Category2" text="{i18n>customProductCategory2}"/>
+            </Select>
+        </smartfilterbar:customControl>
+    </smartfilterbar:ControlConfiguration>
+</core:FragmentDefinition>
