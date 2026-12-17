@@ -488,13 +488,102 @@ Course route (reference): Guided Development → *Add a custom card to an overvi
 
 Steps 2–4: insert the snippets (`CustomCard.controller.js`, fragments, `manifest.json`).
 
+**Manifest** (`sap.ovp` → `cards`):
+
+```json
+"card01": {
+  "model": "mainModel",
+  "template": "ztrainovpx.salesoverviewext.ext.customCard",
+  "settings": {
+    "title": "{{card01_title}}",
+    "entitySet": "ZCDS_UX403_OVPX_00"
+  }
+}
+```
+
+**Component** `webapp/ext/customCard/Component.js` (extends `sap/ovp/cards/custom/Component`; names the fragments and the controller extension of `sap.ovp.cards.generic.Card`):
+
+```js
+sap.ui.define([
+    "sap/ovp/cards/custom/Component"
+], function (CustomCardComponent) {
+    "use strict";
+
+    /**
+     * Custom card "Recent Products sold" (card01, course Task 5).
+     * Content and header come from the fragments of this folder; the card
+     * controller is extended with CustomCard.controller.js.
+     */
+    return CustomCardComponent.extend("ztrainovpx.salesoverviewext.ext.customCard.Component", {
+        metadata: {
+            properties: {
+                contentFragment: {
+                    type: "string",
+                    defaultValue: "ztrainovpx.salesoverviewext.ext.customCard.CustomCardContent"
+                },
+                headerFragment: {
+                    type: "string",
+                    defaultValue: "ztrainovpx.salesoverviewext.ext.customCard.CustomCardHeader"
+                }
+            },
+            customizing: {
+                "sap.ui.controllerExtensions": {
+                    "sap.ovp.cards.generic.Card": {
+                        controllerName: "ztrainovpx.salesoverviewext.ext.customCard.CustomCard"
+                    }
+                }
+            }
+        }
+    });
+});
+```
+
+**Controller** `webapp/ext/customCard/CustomCard.controller.js`:
+
+```js
+sap.ui.define([], function () {
+    "use strict";
+
+    /**
+     * Controller extension of the generic OVP card (sap.ovp.cards.generic.Card)
+     * for the custom card "Recent Products sold".
+     */
+    return {
+        /**
+         * Returns the items binding of the card list, so that the card framework
+         * can refresh it and hide the loading placeholder when data arrives.
+         *
+         * @returns {sap.ui.model.ListBinding|null} items binding of the list
+         */
+        getCardItemsBinding: function () {
+            var oList = this.getView().byId("customCardList");
+            return oList ? oList.getBinding("items") : null;
+        }
+    };
+});
+```
+
 **Content** `webapp/ext/customCard/CustomCardContent.fragment.xml`:
 
 ```xml
-<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
-    <List items="{path: '/ZCDS_UX403_OVPX_00', templateShareable: false}"
-          growing="true"
-          growingThreshold="3">
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <!-- Content of the custom card (course Task 5.2).
+         custom: {_requestFrom: 'ovp_internal'} marks the read as a card request, as the
+         standard OVP cards do: the overview page then adds the global filters, including
+         the custom filter "Custom Product Category", to this list. -->
+    <List
+        id="customCardList"
+        items="{
+            path: '/ZCDS_UX403_OVPX_00',
+            templateShareable: false,
+            parameters: {
+                custom: { _requestFrom: 'ovp_internal' }
+            }
+        }"
+        growing="true"
+        growingThreshold="3">
         <items>
             <StandardListItem title="{Product}" description="{ProductCategory}"/>
         </items>
@@ -505,14 +594,24 @@ Steps 2–4: insert the snippets (`CustomCard.controller.js`, fragments, `manife
 **Header** `webapp/ext/customCard/CustomCardHeader.fragment.xml`:
 
 ```xml
-<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <!-- Header of the custom card (course Task 5.3). The card view gets the app texts
+         as model "@i18n" (not "i18n"), see sap/ovp/cards/generic/base/Component. -->
     <VBox>
-        <Title text="{i18n>card01_title}" class="sapUiSmallMargin"/>
+        <Title text="{@i18n>card01_title}" class="sapUiSmallMargin"/>
     </VBox>
 </core:FragmentDefinition>
 ```
 
-The course figure for the header is missing; the code follows the task text. Keep any extra namespaces the guide writes (`ovp`, `template`). Run `run_manifest_validation` and `run_ui5_linter`.
+Deviations from the course code, both found in the SAPUI5 1.136.23 sources of `sap.ovp`:
+
+- **`custom: { _requestFrom: 'ovp_internal' }` in the list binding.** The OVP adds the global filters (SmartFilterBar plus `getCustomFilters`) only to card model reads that carry this internal parameter (`_overrideCardModelRead` in `sap/ovp/app/Main.controller`); the standard card templates set it in their bindings (`sap/ovp/cards/AnnotationHelper`). The documented alternative for custom cards, `setRelevantFilters` in the card controller, receives only the SmartFilterBar filters (`applyFiltersForCustomCards`), **not** the custom filter. Without the parameter the custom card would ignore both. The parameter is OVP-internal (not public API): check it after UI5 upgrades.
+- **`{@i18n>card01_title}` instead of `{i18n>card01_title}`.** The card component sets the app texts on the card view as model `@i18n` (`sap/ovp/cards/generic/base/Component`); a model `i18n` does not exist there.
+- `getCardItemsBinding` in the controller is not in the course; it lets the card framework refresh the list and hide the loading placeholder.
+
+**Result 17.12.2026:** `list_functionality` offers no card functions (step 9). Hand edits, checked against `search_docs` (*Creating Custom Cards for Fiori Overview Pages*) and the sources named above; manifest entry, component, controller and both fragments in the same step. `run_manifest_validation` valid, `run_ui5_linter` only the accepted finding; mock server serves all four files (`200`). **Tested live by the user (17.12.2026):** the custom card follows the custom filter.
 
 ## 12. Test the app
 
@@ -569,9 +668,9 @@ One exercise per repository, so `main` is enough.
 
 ## Open Assumptions
 
-- **Custom card and global filters.** The course says the custom filter also filters the custom card. The card's list binds to `/ZCDS_UX403_OVPX_00` directly; check that the OVP applies the global filters to it (the custom card snippet may need the card's `entitySet` in `manifest.json`).
-- **Generated file names.** The course mentions `CustomFilter.controller.js`, `CustomCard.controller.js` and `OverViewPageExt.controller.js` for the filter controller. Use whatever the guide writes and record it here.
-- **Model name.** Ex15 generated `mainModel`; the course uses `mainService`. Use the generated name in all guides.
+- **Custom card and global filters.** Resolved in step 11: the card list carries `_requestFrom: 'ovp_internal'`, so the OVP adds the global and custom filters to its requests.
+- **Generated file names.** Resolved: no Guided Development here; the files are named as in the README (`ext/OverViewPageExt.controller.js`, `ext/CustomFilter.fragment.xml`, `ext/customCard/…`).
+- **Model name.** Resolved: the generator wrote `mainModel` (step 7).
 - **UI5 version.** The custom card and custom filter guides target OVP V2; check that the snippets fit SAPUI5 1.136.
 
 ---
@@ -603,7 +702,7 @@ One exercise per repository, so `main` is enough.
 - ✅ service registered as local object; `$metadata` verified (17.12.2026)
 - ✅ backend pushed with abapGit (17.12.2026)
 - ✅ Fiori Elements app generated, cleaned and validated (17.12.2026; browser preview open)
-- [ ] table card, custom filter and custom card added and tested live
+- ✅ table card, custom filter and custom card added and tested live (17.12.2026)
 - [ ] deployed and tested in the sandbox
 
 ---

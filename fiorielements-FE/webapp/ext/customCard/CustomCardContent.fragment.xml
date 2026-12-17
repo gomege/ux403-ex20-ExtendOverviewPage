@@ -1,0 +1,23 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <!-- Content of the custom card (course Task 5.2).
+         custom: {_requestFrom: 'ovp_internal'} marks the read as a card request, as the
+         standard OVP cards do: the overview page then adds the global filters, including
+         the custom filter "Custom Product Category", to this list. -->
+    <List
+        id="customCardList"
+        items="{
+            path: '/ZCDS_UX403_OVPX_00',
+            templateShareable: false,
+            parameters: {
+                custom: { _requestFrom: 'ovp_internal' }
+            }
+        }"
+        growing="true"
+        growingThreshold="3">
+        <items>
+            <StandardListItem title="{Product}" description="{ProductCategory}"/>
+        </items>
+    </List>
+</core:FragmentDefinition>

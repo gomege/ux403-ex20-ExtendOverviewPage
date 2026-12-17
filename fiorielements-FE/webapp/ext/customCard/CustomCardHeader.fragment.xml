@@ -1,0 +1,9 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <!-- Header of the custom card (course Task 5.3). The card view gets the app texts
+         as model "@i18n" (not "i18n"), see sap/ovp/cards/generic/base/Component. -->
+    <VBox>
+        <Title text="{@i18n>card01_title}" class="sapUiSmallMargin"/>
+    </VBox>
+</core:FragmentDefinition>

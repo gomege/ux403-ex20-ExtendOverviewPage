@@ -148,6 +148,14 @@
           "annotationPath": "com.sap.vocabularies.UI.v1.LineItem",
           "addODataSelect": false
         }
+      },
+      "card01": {
+        "model": "mainModel",
+        "template": "ztrainovpx.salesoverviewext.ext.customCard",
+        "settings": {
+          "title": "{{card01_title}}",
+          "entitySet": "ZCDS_UX403_OVPX_00"
+        }
       }
     }
   },
