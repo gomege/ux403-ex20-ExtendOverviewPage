@@ -11,7 +11,7 @@ Both cards follow the custom filter.
 
 In the course, this exercise creates a new app on the Ex15 service `ZCDS_UX403_OVP_##_CDS`. Here the backend is an **independent copy** of the final Ex15 view under new names. Ex15 stays unchanged.
 
-**State of this repository: starter setup (15.12.2026).** The repository structure, conventions and backend source are prepared. The backend objects and the Fiori Elements app do not exist yet. See [Status](#status).
+**State of this repository: starter setup (15.12.2026), route and lessons from Ex17–Ex19 carried over (17.12.2026).** The repository structure, conventions and backend source are prepared. The backend objects and the Fiori Elements app do not exist yet. See [Status](#status).
 
 ---
 
@@ -43,7 +43,7 @@ This repository is **independent**: no shared Git history, no submodule, no shar
                 └─────────────────────────────────────────────┘
 ```
 
-- **The company sandbox is the source of truth for `src/`.** Objects are created in ADT and serialized by abapGit. Never edit `src/` by hand.
+- **The company sandbox is the source of truth for `src/`.** Objects are serialized by abapGit. Never edit `src/` by hand, with one exception from Ex18: the first version of the view and the metadata extension is written into `src/` and pulled into the sandbox (see [Route](#route-from-ex18)).
 - **Git is the source of truth for everything else** (`README.md`, `.abapgit.xml`, `fiorielements-FE/`).
 - A computer **in the office network** reaches the sandbox directly: the app is generated, previewed live and deployed there. Other computers run the app with **mock data** only.
 - IDES is not used for this exercise.
@@ -52,7 +52,7 @@ This repository is **independent**: no shared Git history, no submodule, no shar
 
 ## Names
 
-`##` from the course is replaced by `00`. The suffix `OVPX` (OVP extension) keeps the objects apart from Ex15 (`OVP`).
+`##` from the course is replaced by `00`. The suffix `OVPX` (OVP extension) keeps the objects apart from Ex15 (`OVP`). All names confirmed by the user on 17.12.2026.
 
 | Item | Name | Note |
 |---|---|---|
@@ -61,7 +61,7 @@ This repository is **independent**: no shared Git history, no submodule, no shar
 | Metadata extension | `ZCDS_UX403_OVPX_00_UI` | all `@UI.*` annotations |
 | OData service | `ZCDS_UX403_OVPX_00_CDS` | generated on activation |
 | Entity type (filter entity) | `ZCDS_UX403_OVPX_00Type` | generated |
-| Fiori Elements app | folder `fiorielements-FE/`, app ID `ztrainovpx.salesoverviewext` (**proposal**) | confirm before generation, fixed afterwards |
+| Fiori Elements app | folder `fiorielements-FE/`, app ID `ztrainovpx.salesoverviewext` | confirmed 17.12.2026, fixed after generation |
 | Deployment | BSP `ZUX403_OVPX`, package `$ZCODE_UX403_UI` | local package, never the abapGit package |
 
 ---
@@ -70,16 +70,18 @@ This repository is **independent**: no shared Git history, no submodule, no shar
 
 ### In the company sandbox (office network)
 
-- [ ] **Ex15 works** (the view pattern on `SEPM_I_SalesOrderItem` with value helps is then known to work).
-- [ ] **Names are free.** No `ZCDS_UX403_OVPX_00`, SQL view `ZCDSUX403OVPX00` or package `ZCODE_GIT_UX403_EX20_OVPX` exists yet.
-- [ ] **Gateway system alias** for the service registration (same as for Ex15).
-- [ ] **SAPUI5 version** of the sandbox (1.136 for Ex15; check whether it is unchanged).
-- [ ] **Local package `$ZCODE_UX403_UI`** exists.
+Confirmed by the user on 17.12.2026.
+
+- [x] **Ex15 works** (the view pattern on `SEPM_I_SalesOrderItem` with value helps is then known to work).
+- [x] **Names are free.** No `ZCDS_UX403_OVPX_00`, SQL view `ZCDSUX403OVPX00` or `ZCDS_UX403_OVPX_00_UI` exists yet; the package `ZCODE_GIT_UX403_EX20_OVPX` was created for this exercise (abapGit commits of 17.12.2026).
+- [x] **Gateway system alias** for the service registration (same as for Ex15).
+- [x] **SAPUI5 version** of the sandbox: 1.136.23 (unchanged since Ex18).
+- [x] **Local package `$ZCODE_UX403_UI`** exists.
 
 ### On the working computer
 
-- [ ] Repository cloned, local Claude Code files in place, claude-git-guard installed.
-- [ ] Node.js 22.13 or newer; Fiori MCP and UI5 MCP servers registered for this folder (local scope is per folder).
+- [x] Repository cloned, local Claude Code files in place, claude-git-guard installed.
+- [x] Node.js 22.13 or newer (22.17.0); Fiori MCP and UI5 MCP servers registered for this folder (local scope is per folder).
 
 ---
 
@@ -103,7 +105,21 @@ This repository is **independent**: no shared Git history, no submodule, no shar
 | New app on the Ex15 service `ZCDS_UX403_OVP_##_CDS` | Own copy of the final Ex15 view and metadata extension (`ZCDS_UX403_OVPX_00`), own package and service |
 | Course system, SAP BTP trial and SAP Business Application Studio | Company sandbox; SAP Fiori tools in VS Code, connected directly (no destination) |
 | Controller code with globals where the guide generates them | Module imports (`sap/ui/model/Filter`, `sap/ui/model/FilterOperator`), UI5 linter clean |
-| Module name `ovpext.student##` | App ID `ztrainovpx.salesoverviewext` (proposal) |
+| Module name `ovpext.student##` | App ID `ztrainovpx.salesoverviewext` |
+| Guided Development in SAP Business Application Studio | `fiori-mcp` functions where they exist; otherwise hand edits checked against the SAP documentation (`search_docs`), validated with `run_manifest_validation` and `run_ui5_linter` |
+
+---
+
+## Route (from Ex18)
+
+The faster route of Ex18 (*Reusable Route* in `ux403-ex18-TitleArea`), used again in Ex19 and adapted here:
+
+1. **Backend source into `src/`** in abapGit format (`.ddls.asddls`, `.ddls.xml` with BOM, `.ddls.baseinfo`, `.ddlx.asddlxs`, `.ddlx.xml`), from the source in steps 2–3, which matches the tested Ex15 files except names and label; no service files. Commit and push.
+2. **Sandbox:** abapGit **Pull**, **reactivate the view in ADT** (the pull does not generate the `@OData.publish` service), register the service in `$TMP`, abapGit push (service files come back; commit message without system names).
+3. **Metadata:** `fiori-mcp` `list_sap_systems` and `download_odata_service_metadata` (with the user's OK).
+4. **App:** `fiori-mcp` `generate_fiori_app_odata` (floorplan `FE_OVP`), folder renamed to `fiorielements-FE/`; check the floorplan and `sap.ovp.globalFilterEntitySet`; align config files and npm scripts with the Ex19 app; remove `webapp/test/`; no host or client in tracked files; `npm install`.
+5. **Extensions:** `fiori-mcp` `list_functionality` first; otherwise hand edits checked with `search_docs`; a manifest entry and the file it names in the same step; then `run_manifest_validation` and `run_ui5_linter`.
+6. **Test** live (`start-personal`), **deploy** dry run (check the target), deploy, test in the sandbox.
 
 ---
 
@@ -113,7 +129,7 @@ This repository is **independent**: no shared Git history, no submodule, no shar
 
 1. Complete the checklist [Before Scaffolding](#before-scaffolding).
 2. Create the package `ZCODE_GIT_UX403_EX20_OVPX`, of the same type as `ZCODE_GIT_UX403_EX15_OVP`. Use a neutral description.
-3. In abapGit: **New Online** → URL of this repository, branch `main`, package `ZCODE_GIT_UX403_EX20_OVPX`.
+3. In abapGit: **New Online** → URL of this repository, branch `main`, package `ZCODE_GIT_UX403_EX20_OVPX`. Do not pull yet if `src/` holds only the package.
 
 ## 2. CDS view `ZCDS_UX403_OVPX_00`
 
@@ -153,7 +169,9 @@ define view ZCDS_UX403_OVPX_00
 }
 ```
 
-Activate (Ctrl+F3), Data Preview (F8). Activation generates the service `ZCDS_UX403_OVPX_00_CDS`.
+**Route (Ex18):** this source and the metadata extension (step 3) are written into `src/` in abapGit format, following the Ex15 files `zcds_ux403_ovp_00.ddls.*` and `zcds_ux403_ovp_00_ui.ddlx.*`, and pushed to `main`. In the sandbox: abapGit **Pull**. The pull activates the objects but does **not** generate the `@OData.publish` service: open the view in ADT and **reactivate** it (Ctrl+F3). This generates `ZCDS_UX403_OVPX_00_CDS`. Then Data Preview (F8).
+
+**Checked 17.12.2026:** after renaming, steps 2–3 match the Ex15 files exactly; only `@EndUserText.label` differs. `.ddls.baseinfo` as in Ex15: `FROM` `SEPM_I_BUSINESSPARTNER`, `SEPM_I_PRODUCT`, `SEPM_I_SALESORDER`, `SEPM_I_SALESORDERITEM`; `ASSOCIATED` `SEPM_I_PRODUCTCATEGORY`, `SEPM_I_PRODUCTTYPE`; `BASE` `SEPM_I_PRODUCT` (abapGit rewrites it on the next push). The custom filter (Task 4) needs `Product`, the custom card (Task 5.2) `Product` and `ProductCategory`; the view has both.
 
 ## 3. Metadata extension `ZCDS_UX403_OVPX_00_UI`
 
@@ -195,36 +213,57 @@ annotate view ZCDS_UX403_OVPX_00 with
 }
 ```
 
-Activate.
+Comes with the same abapGit pull as the view (step 2); check in ADT that it is active.
 
 ## 4. Register the OData service as a local object
 
 1. `/IWFND/MAINT_SERVICE` → **Add Service** → system alias from the checklist → search `ZCDS_UX403_OVPX_00_CDS`.
-2. In the package assignment, choose **Local Object** (`$TMP`).
+2. In the package assignment, choose **Local Object** (`$TMP`). Decided 17.12.2026: `$TMP`, the repository stays **public** (as Ex17–Ex19, unlike Ex16).
 
 ## 5. Verify the service
 
-- `$metadata` of `/sap/opu/odata/sap/ZCDS_UX403_OVPX_00_CDS/` contains the entity set `ZCDS_UX403_OVPX_00` and the value-help entity sets for product category and product type; `GrossAmount` has `sap:unit="Currency"`.
+- `$metadata` of `/sap/opu/odata/sap/ZCDS_UX403_OVPX_00_CDS/` contains the entity set `ZCDS_UX403_OVPX_00` and the value-help entity sets for product category and product type; `GrossAmount` has `sap:unit="Currency"`; `Product` and `ProductCategory` (needed by the custom filter and the custom card) are properties of `ZCDS_UX403_OVPX_00Type`.
 - `ZCDS_UX403_OVPX_00_CDS_VAN` contains `UI.LineItem`, `UI.SelectionFields`, `UI.HeaderInfo`, `UI.FieldGroup#DETAILED`.
 - If the old state is returned, clear the caches (`/IWFND/CACHE_CLEANUP`, `/IWBEP/CACHE_CLEANUP`).
+- **With `fiori-mcp`** (Ex18, Ex19): `list_sap_systems` and `download_odata_service_metadata`, only with the user's OK. The tool downloads only `$metadata`, not the `_VAN` annotation document: check the UI annotations in the annotation file the generator downloads in step 7 (`webapp/localService/…/ZCDS_UX403_OVPX_00_CDS_VAN.xml`).
 
 ## 6. Push the backend with abapGit
 
-Commit e.g. `Ex20: overview page extension view and metadata extension`, push to `main`. Expected: package, one DDLS, one DDLX, `IWSV`, `IWMO`, `IWVB`, maybe one `SUSH` (check its content). **Not expected:** `SICF`, `IWSG`.
+Commit e.g. `Ex20: service registration`, push to `main`. **No system ID, client or host in the abapGit commit message** (Ex19: a message with the system ID had to be reworded and force-pushed). The DDLS/DDLX files should come back unchanged (Ex18/Ex19: no differences). New: `IWSV`, `IWMO`, `IWVB`, maybe one `SUSH` (check its content; Ex18/Ex19: `S_SERVICE` defaults only). **Not expected:** `SICF`, `IWSG`. Check the staging list before the push.
 
 ## 7. Generate the Fiori Elements app (office network)
 
-| Generator step | Value |
+Generated with `fiori-mcp` `generate_fiori_app_odata` (as Ex18/Ex19), with the fields `download_odata_service_metadata` returns:
+
+| Generator parameter | Value |
 |---|---|
-| Template | Overview Page (OData V2) |
+| Floorplan | `FE_OVP` (Overview Page, OData V2) |
 | Service | `ZCDS_UX403_OVPX_00_CDS` |
-| Filter entity | `ZCDS_UX403_OVPX_00Type` (**not** a value-help entity; lesson from Ex15) |
-| Module / namespace | `salesoverviewext` / `ztrainovpx` (confirm first) |
+| Filter entity | `ZCDS_UX403_OVPX_00Type` / entity set `ZCDS_UX403_OVPX_00` (**not** a value-help entity; lesson from Ex15) |
+| Module / namespace | `salesoverviewext` / `ztrainovpx` (confirmed) |
 | Title / description | `UX403 overview page extension` / `UX403 overview page extension.` |
-| SAPUI5 version | as the sandbox |
+| `generateLROPAnnotations` / `generateFormAnnotations` | `false` / `false` (the UI annotations come from the backend) |
+| SAPUI5 version | as the sandbox (Ex19: 1.136.23) |
 | Deployment / FLP config | not added |
 
-Clean-up as in Ex15: folder `fiorielements-FE/`, check `sap.ovp.globalFilterEntitySet`, placeholders for host and client in `ui5*.yaml`, relative URLs in `.appGenInfo.json` and the app `README.md`, delete generated `webapp/test/` helpers if they collide with the virtual FLP, `.nvmrc` (`22`), `run_manifest_validation`, `run_ui5_linter`.
+Then rename the generated folder to `fiorielements-FE/`.
+
+**Check right after generation:**
+
+- `sap.app.sourceTemplate.id` in `manifest.json` ends in `:ovp` (Ex17: the generator once produced the wrong floorplan; Ex15: `@sap/generator-fiori:ovp`).
+- `sap.ovp.globalFilterEntitySet` is `ZCDS_UX403_OVPX_00` and `globalFilterModel` is the main model (Ex15: the generator had been given `SEPM_I_ProductCategory` and the filter bar stayed empty).
+- The **model name** the generator writes (Ex15: `mainModel`; course: `mainService`). Use it in steps 9–11.
+
+**Align with the Ex19 app** (`ux403-ex19-ExtendListReport/fiorielements-FE`, config files and npm scripts); the OVP specifics come from the Ex15 app (`sap.ovp` block). The `fiori-mcp` generator writes a real FLP sandbox (`webapp/test/flpSandbox.html` and helper files) and the real host and client into tracked files:
+
+- copy `package.json` scripts, `.gitignore` (with `*.personal.yaml`), `.nvmrc` (`22`), `ui5.yaml`, `ui5-local.yaml`, `ui5-mock.yaml`, `ui5-deploy.yaml` from Ex19 and change the names (app ID, BSP `ZUX403_OVPX`, service);
+- npm scripts `start-personal`, `deploy`, `deploy-test`, `undeploy` with `ui5-deploy.personal.yaml`; the previews open the virtual `test/flp.html#app-preview`;
+- remove `webapp/test/` (do not copy Ex15's `flpSandbox`);
+- placeholders for host and client in `ui5*.yaml`; relative service URL in `.appGenInfo.json` and the app `README.md`; check `.vscode/launch.json` (ignored);
+- create the untracked `ui5.personal.yaml` / `ui5-deploy.personal.yaml` with the real values;
+- `npm install`, `run_manifest_validation`, `run_ui5_linter` (only `no-outdated-manifest-version` expected, accepted).
+
+**Test:** the overview page opens with the filter bar (*Product Category*, *Product Type*), no cards yet (mock and live).
 
 ## 8. Card texts in `i18n.properties`
 
@@ -237,7 +276,7 @@ card01_title=Recent Products sold
 
 ## 9. Table card `card00`
 
-As in Ex15: Fiori MCP server first, fallback Guided Development → *Add a table card to an overview page* (only the step that adds the card).
+First `fiori-mcp` `list_functionality` (check what it offers for an OVP: cards, filter). If nothing fits, add the card in `manifest.json` by hand as in Ex15 (`sap.ovp` → `cards` → `card00`, template `sap.ovp.cards.table`, `annotationPath` `com.sap.vocabularies.UI.v1.LineItem`), checked against `search_docs`; then `run_manifest_validation` and `run_ui5_linter`. Course route (reference): Guided Development → *Add a table card to an overview page* (only the step that adds the card).
 
 | Field | Value |
 |---|---|
@@ -251,7 +290,9 @@ As in Ex15: Fiori MCP server first, fallback Guided Development → *Add a table
 
 ## 10. Custom filter *Custom Product Category*
 
-Guided Development → *Add a custom filter to the filter bar* (MCP server first):
+First `fiori-mcp` `list_functionality`. Its `create-controller-extension` needs OData V4 (Ex19: *sap.fe.templates is missing* on a V2 app), so expect hand edits: controller extension for `sap.ovp.app.Main` and the custom filter entry in `manifest.json`, checked against `search_docs`. **The manifest entry, the fragment and the controller come in the same step** (Ex19: a manifest entry without its file breaks the page). `get_guidelines` before the code (module imports, texts in `i18n.properties`), `get_api_reference` for APIs; then `run_manifest_validation` and `run_ui5_linter`.
+
+Course route (reference): Guided Development → *Add a custom filter to the filter bar*:
 
 | Step | Field | Value |
 |---|---|---|
@@ -334,7 +375,9 @@ sap.ui.define([
 
 ## 11. Custom card `card01`
 
-Guided Development → *Add a custom card to an overview page*, step 1:
+First `fiori-mcp` `list_functionality`; otherwise hand edits checked against `search_docs`: a component based on `sap.ovp.cards.custom` in `webapp/ext/customCard/` with content and header fragments, and the card `card01` in `sap.ovp` → `cards`. **The manifest entry and the component files come in the same step.** `get_guidelines` before the code; then `run_manifest_validation` and `run_ui5_linter`.
+
+Course route (reference): Guided Development → *Add a custom card to an overview page*, step 1:
 
 | Field | Value |
 |---|---|
@@ -373,6 +416,8 @@ The course figure for the header is missing; the code follows the task text. Kee
 
 ## 12. Test the app
 
+Live preview (`npm.cmd run start-personal`) is the reference; `start-mock` for a quick check. Changes to `manifest.json`, fragments and controllers show up after a browser reload while the server runs. Open the preview without a stale `sap-iapp-state` parameter.
+
 1. *Recent Sales* and *Recent Products sold* are shown; the custom card lists 3 products with *More [3/6]*.
 2. Choose *Category 1* in *Custom Product Category*: both cards show only HT-1000 and HT-1001.
 3. Choose *All*: both cards show all products again.
@@ -385,9 +430,17 @@ The course figure for the header is missing; the code follows the task text. Kee
 | Package | `$ZCODE_UX403_UI` (local, **not** the abapGit package); no transport |
 | Config | `ui5-deploy.yaml` (tracked, placeholders); real host and client in the untracked `ui5-deploy.personal.yaml` |
 
-1. Create `ui5-deploy.personal.yaml`. The backend URL is the `url:` under `backend:` in `ui5.personal.yaml`, **not** the first `url:` (`https://ui5.sap.com`).
-2. In `fiorielements-FE/`: `npm run deploy-test`, check the summary **including the target host**, then `npm run deploy`.
-3. Test `/sap/bc/ui5_ui5/sap/zux403_ovpx/index.html` in the sandbox.
+1. Check `ui5-deploy.personal.yaml` first: target = the `url:` under `backend:` in `ui5.personal.yaml` (same client), **not** the first `url:` (`https://ui5.sap.com`); BSP `ZUX403_OVPX`, package `$ZCODE_UX403_UI`, no transport.
+2. **Dry run first.** In your own terminal (`fiorielements-FE/`): `npm.cmd run deploy-test`, check the summary **including the target host**, then `npm.cmd run deploy`.
+3. From a non-interactive shell (Claude Code), `fiori deploy` waits for a confirmation it cannot get. Build, then deploy with `--yes`:
+
+   ```sh
+   npm run build
+   npx fiori deploy --config ui5-deploy.personal.yaml --testMode true --yes   # dry run, check the target host
+   npx fiori deploy --config ui5-deploy.personal.yaml --yes                   # real deploy
+   ```
+
+4. Test `/sap/bc/ui5_ui5/sap/zux403_ovpx/index.html` in the sandbox.
 
 ## Continue on another computer
 
@@ -399,11 +452,11 @@ The course figure for the header is missing; the code follows the task text. Kee
 
 ## Conventions Carried Over
 
-| From Ex15 (`ux403-ex15-overview-page`) | Here |
+| From Ex15–Ex19 | Here |
 |---|---|
-| SAP system is the source of truth for `src/`; never edit it by hand | same |
+| SAP system is the source of truth for `src/`; never edit it by hand | same, except the first-version DDLS/DDLX pulled into the sandbox ([Route](#route-from-ex18), Ex18) |
 | `.abapgit.xml`: starting folder `/src/`, folder logic `PREFIX`, language `E` | copied, name changed |
-| `*.pdf`, OS files, `*.personal.yaml`, `.vscode/` ignored | same `.gitignore` |
+| `*.pdf`, OS files, `*.personal.yaml`, `.vscode/`, browser captures (`debbug/`, `*.har`) ignored | same `.gitignore` |
 | Front end in `fiorielements-FE/`; placeholders in `ui5*.yaml`, real values in `*.personal.yaml` | same |
 | `@UI.*` in metadata extensions, data annotations in the view | same |
 | Service registration as local object; deployment into `$ZCODE_UX403_UI` | same, BSP `ZUX403_OVPX` |
@@ -441,8 +494,10 @@ One exercise per repository, so `main` is enough.
 - ✅ repository created; conventions, `.abapgit.xml` and `.gitignore` copied from Ex16
 - ✅ Claude Code files protected by local Git hooks
 - ✅ backend source prepared (steps 2–3) and extension code prepared (steps 10–11)
-- [ ] names and app ID confirmed
-- [ ] checklist *Before Scaffolding* completed
+- ✅ route and lessons from Ex17–Ex19 carried over (17.12.2026)
+- ✅ names and app ID confirmed; service registration in `$TMP`, repository public (17.12.2026)
+- ✅ checklist *Before Scaffolding* completed (17.12.2026)
+- ✅ package created and linked with abapGit (17.12.2026)
 - [ ] backend objects created and activated (company sandbox)
 - [ ] service registered as local object and verified
 - [ ] backend pushed with abapGit
@@ -454,7 +509,7 @@ One exercise per repository, so `main` is enough.
 
 ## Lessons Learned
 
-*To be filled in during the exercise.* Carried over from Ex15 and Ex16:
+*To be filled in during the exercise.* Carried over from Ex15 to Ex19:
 
 - **Filter entity in the generator:** pick `ZCDS_UX403_OVPX_00Type`, not a value-help entity; check `sap.ovp.globalFilterEntitySet`.
 - **npm scripts** run only inside `fiorielements-FE/`; the repository root has no `package.json`.
@@ -464,6 +519,16 @@ One exercise per repository, so `main` is enough.
 - **Generator 1.20.4 (OData V2 ALP, Ex16):** no `webapp/test/` folder (the scripts open the virtual `test/flp.html#app-preview`); `.vscode/launch.json` is written into the repository root; the app `.gitignore` lacks `*.personal.yaml`. Add `start-personal` and the deploy scripts with `ui5-deploy.personal.yaml`.
 - **`ui5lint` asks for manifest version 2** (`no-outdated-manifest-version`): accepted in Ex15 and Ex16 for OData V2 Fiori Elements apps; no `ui5lint --fix`.
 - **abapGit staging (Ex16):** if the service registration lands in the abapGit package, `SICF`, `IWSG` and a second `SUSH` are pushed, and the `SICF` file name contains system ID and client. Check the staging list before the first push and decide: `$TMP` (repository stays public) or keep it in the transport (repository private, as Ex16).
+- **Backend via abapGit pull (Ex18, Ex19):** DDLS/DDLX written into `src/` in abapGit format were pulled without differences. The pull activated the view but **did not generate the `@OData.publish` service**; reactivating the view in ADT generated it. Service registration (`$TMP`) and abapGit push then worked as usual (`IWSV`, `IWMO`, `IWVB`, one `SUSH` with `S_SERVICE` defaults only; no `SICF`/`IWSG`). Steps 2–6.
+- **abapGit commit messages (Ex19):** a push was committed with the system ID in its message; it was reworded and `main` force-pushed. Write abapGit commit messages without system names, e.g. `Ex20: …` (step 6).
+- **Generator via `fiori-mcp` (Ex18, Ex19):** `generate_fiori_app_odata` writes a real FLP sandbox under `webapp/test/` and the real host and client into tracked files (`ui5*.yaml`, `.appGenInfo.json`, app `README.md`). Align with the predecessor app right after generation and remove `webapp/test/` (step 7).
+- **Wrong floorplan from the generator (Ex17):** generator 1.20.4 once produced a List Report instead of the requested ALP. Check `sourceTemplate.id` right after generation; here it must end in `:ovp` (step 7).
+- **Metadata download (Ex18):** `download_odata_service_metadata` fetches only `$metadata`, not the `_VAN` annotation document; the generator downloads both, so the UI annotations are checked in `webapp/localService/` after step 7 (step 5).
+- **MCP functions (Ex17–Ex19):** `list_functionality` offered nothing for annotations, but manifest settings (page and table settings). Its `create-controller-extension` and `add-building-block` need OData V4 (Ex19: *sap.fe.templates is missing* on a V2 app). Use MCP where it exists; otherwise hand edits checked against `search_docs`, then `run_manifest_validation` and `run_ui5_linter` (steps 9–11).
+- **Manifest entry before its file (Ex19):** once `manifest.json` names a controller extension, the page fails with *Target was not found … reading 'getMetadata'* until the file exists (`404` in the browser capture). Create manifest entry and file in the same step. HAR files hold cookies and auth headers and are ignored (`debbug/`, `*.har`).
+- **UI5 code (Ex19):** `get_guidelines` before writing code: module imports instead of globals, texts in `i18n.properties`; `get_api_reference` to check APIs against the sandbox version.
+- **Live reload (Ex17):** with `start-mock` or `start-personal` running, changes to `manifest.json`, annotations, fragments and controllers show up after a browser reload, without a restart.
+- **Deploy (Ex17–Ex19):** check `ui5-deploy.personal.yaml` first, dry run and check the target host. `fiori deploy` waits for a confirmation a non-interactive shell cannot give: after `npm run build`, `npx fiori deploy --config ui5-deploy.personal.yaml [--testMode true] --yes` runs through (step 13).
 
 ---
 
